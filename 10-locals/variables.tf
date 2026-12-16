@@ -1,73 +1,35 @@
-variable ec2_tags {
-  type        = map(string)
-  default     = {
-    Name = "roboshop-vars"
-    Environment = "dev"
-    Terraform = "true"
-    Project = "roboshop"
-    Component = "mongodb"
-  }
+variable  "ami_id" {
+  type        = string
+  default     = "ami-0055977a6e828a4f4"
+  description = "AMI ID of the instance"
+}
+
+variable  "instance_type" {
+  type        = string
+  default     = "t3.micro"
+  description = "Instance type of EC2"
 }
 
 variable "project" {
-    default = "roboshop"
+  default = "roboshop"
 }
 
 variable "environment" {
-    default = "dev"
+  default = "dev"
 }
 
-variable "instances" {
-    type = map
-    default = {
-        mongodb = {
-            instance_type = "t3.micro"
-            port_no = 27017
-        },
-        redis = {
-            instance_type = "t3.micro"
-            port_no = 6379
-        },
-        mysql = {
-            instance_type = "t3.micro"
-            port_no = 3306
-        },
-        rabbitmq = {
-            instance_type = "t3.micro"
-            port_no = 5672
-        },
-        catalogue = {
-            instance_type = "t3.micro"
-            port_no = 8080
-        },
-        user = {
-            instance_type = "t3.micro"
-            port_no = 8080
-        },
-        cart = {
-            instance_type = "t3.micro"
-            port_no = 8080
-        },
-        shipping = {
-            instance_type = "t3.micro"
-            port_no = 8080
-        },
-        payment = {
-            instance_type = "t3.micro"
-            port_no = 8080
-        },
-        frontend = {
-            instance_type = "t3.micro"
-            port_no = 80
-        }
-    }
+# variable "ec2_tags" {
+#   default = {
+#     Name = "roboshop-dev"
+#   }
+# }
+
+variable "cidr" {
+    type = list
+    default = ["0.0.0.0/0"]
 }
 
-
-variable "zone_id" {
-    default = "Z045678423FVE4B6NOEM"
-}
-
-variable "domain_name" {
-    default = "doddapaneni.online"
+variable "from_port" {
+    type = number
+    default = 0
 }
