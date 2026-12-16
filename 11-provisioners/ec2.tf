@@ -1,37 +1,66 @@
-resource "aws_instance" "roboshop" {
-    for_each = var.instances
-    instance_type = each.value.instance_type
-    ami           = "ami-0055977a6e828a4f4"
-    vpc_security_group_ids = [
-        aws_security_group.common.id,
-        aws_security_group.roboshop[each.key].id
-        ]
+resource "aws_instance" "provisioners" {
+  instance_type = "t3.micro"
+  ami = "ami-0055977a6e828a4f4"
+  vpc_security_group_ids = [aws_security_group.provisioners.id]
 
-    tags = {
-        Name = "${var.project}-${var.environment}-${each.key}"
-    }
-}
+  provisioner "local-exec" {
+    command = "echo ${self.private_ip} > inventory.ini"
+  }
 
-resource "aws_security_group" "common" {
-    name        = "${var.project}-${var.environment}-common"
-    description = "common security group for all roboshop instances"
+  provisioner "local-exec" {
+    command = "echo Instance created"
+  }
 
-    egress {
-        from_port       = 0
-        to_port         = 0
-        protocol        = "-1"
-        cidr_blocks      = ["0.0.0.0/0"]
-    }
+  provisioner "local-exec" {
+    when    = destroy
+    command = "echo 'Instance is going to be destroyed' " # echo > inventory.ini
+  }
 
-    tags = {
-        Name = "${var.project}-${var.environment}-common"
-    }
-}
+  connection {
+    type        = "ssh"
+    user        = "ec2-user"
+    password = "DevOps321"
+    host        = self.public_ip
+  }
 
-resource "aws_security_group" "roboshop" {
-    for_each = var.instances
-    name        = "${var.project}-${var.environment}-${each.key}"
-    description = "security groups for roboshop instances"
+#   provisioner "remote-exec" {
+#     inline = [
+#       "sudo dnf install nginx -y",
+#       "sudo systemctl start nginx",
+#       "sudo systemctl enable nginx"
+#     ]
+#   }
+  
+  provisioner "file" {
+    source      = "bootstrap.sh"       # Local file path
+    destination = "/tmp/bootstrap.sh"       # Remote target path
+  }
+
+  provisioner "remote-exec" {
+    inline = [
+      "chmod +x /tmp/bootstrap.sh",
+      "sudo sh /tmp/bootstrap.sh"
+    ]
+  }
+
+  provisioner "remote-exec" {
+    when    = destroy
+    inline = [
+      "sudo systemctl stop nginx"
+    ]
+  }
+
+  tags = {
+    Name = "roboshop-provisioners"
+  }
+
+
+}   
+
+
+resource "aws_security_group" "provisioners" {
+    name        = "roboshop-provisioners"
+    description = "Allow TLS inbound traffic and all outbound traffic"
 
     ingress {
         from_port       = 0
@@ -39,6 +68,7 @@ resource "aws_security_group" "roboshop" {
         protocol        = "-1"
         cidr_blocks      = ["0.0.0.0/0"]
     }
+    
     egress {
         from_port       = 0
         to_port         = 0
@@ -47,6 +77,6 @@ resource "aws_security_group" "roboshop" {
     }
 
     tags = {
-        Name = "${var.project}-${var.environment}-${each.key}"
+        Name = "roboshop-provisioners"
     }
 }
