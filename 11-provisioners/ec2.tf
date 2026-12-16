@@ -54,7 +54,6 @@ resource "aws_instance" "provisioners" {
     Name = "roboshop-provisioners"
   }
 
-
 }   
 
 
