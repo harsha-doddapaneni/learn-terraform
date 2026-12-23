@@ -1,52 +1,34 @@
-resource "aws_instance" "roboshop" {
-    for_each = var.instances
-    instance_type = each.value.instance_type
-    ami           = "ami-0055977a6e828a4f4"
-    vpc_security_group_ids = [
-        aws_security_group.common.id,
-        aws_security_group.roboshop[each.key].id
-        ]
+resource "aws_instance" "workspaces_demo" {
+  instance_type = lookup(var.instance_type, terraform.workspace)
+  ami = data.aws_ami.devops.id
+  vpc_security_group_ids = [aws_security_group.workspaces_demo.id]
 
-    tags = {
-        Name = "${var.project}-${var.environment}-${each.key}"
-    }
+  tags = var.ec2_tags
 }
 
-resource "aws_security_group" "common" {
-    name        = "${var.project}-${var.environment}-common"
-    description = "common security group for all roboshop instances"
+resource "aws_security_group" "workspaces_demo" {
+  name        = "roboshop-workspaces-demo-${terraform.workspace}"
+  description = "Allow TLS inbound traffic and all outbound traffic"
 
-    egress {
-        from_port       = 0
-        to_port         = 0
-        protocol        = "-1"
-        cidr_blocks      = ["0.0.0.0/0"]
-    }
+  ingress {
+    from_port       = var.from_port
+    to_port         = 0
+    protocol        = "-1"
+    cidr_blocks      = var.cidr
+  }
+  
+  egress {
+    from_port       = 0
+    to_port         = 0
+    protocol        = "-1"
+    cidr_blocks      = ["0.0.0.0/0"]
+  }
 
-    tags = {
-        Name = "${var.project}-${var.environment}-common"
-    }
-}
+  tags = {
+    Name = "roboshop-workspaces-demo-${terraform.workspace}"
+  }
 
-resource "aws_security_group" "roboshop" {
-    for_each = var.instances
-    name        = "${var.project}-${var.environment}-${each.key}"
-    description = "security groups for roboshop instances"
-
-    ingress {
-        from_port       = 0
-        to_port         = 0
-        protocol        = "-1"
-        cidr_blocks      = ["0.0.0.0/0"]
-    }
-    egress {
-        from_port       = 0
-        to_port         = 0
-        protocol        = "-1"
-        cidr_blocks      = ["0.0.0.0/0"]
-    }
-
-    tags = {
-        Name = "${var.project}-${var.environment}-${each.key}"
-    }
+  lifecycle {
+    create_before_destroy = true
+  }
 }
